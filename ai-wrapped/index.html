@@ -11,7 +11,7 @@
   <link rel="icon" href="robot.svg" type="image/svg+xml">
   <link rel="stylesheet" href="site.css?v=40f9fff9e69b">
   <script src="landscape.js?v=b0e996637225" defer></script>
-  <script src="site.js?v=e7863d1f0105" defer></script>
+  <script src="site.js?v=de8dbd5ead17" defer></script>
 </head>
 <body>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -59,7 +59,7 @@
       <button class="primary" data-copy><svg aria-hidden="true"><use href="#copy"/></svg><span aria-live="polite">复制安装口令</span></button>
       <a class="preview" href="#preview"><svg aria-hidden="true"><use href="#play"/></svg>预览年报</a>
     </div>
-    <div class="hint">粘贴到常用的 Agent 运行 <i></i> <a href="ai-wrapped.zip?v=141afd64e790" download><svg aria-hidden="true"><use href="#down"/></svg>下载 ZIP</a></div>
+    <div class="hint">粘贴到常用的 Agent 运行 <i></i> <a href="ai-wrapped.zip?v=3450e9de5d26" download><svg aria-hidden="true"><use href="#down"/></svg>下载 ZIP</a></div>
   </div>
 </div>
 <main class="wrap">
@@ -101,7 +101,7 @@
       </ol>
     </div>
     <details><summary>支持哪些 Agent？</summary><p>Codex、Claude Code、ZCode、WorkBuddy、CodeBuddy、OpenCode、Gemini CLI、Pi 和 OpenClaw。只需在一款 Agent 里运行一次。仅统计本机保留、带日期和用量的受支持记录。不同工具对缓存与推理的计数口径可能不同。</p></details>
-    <details><summary>如何手动安装或直接运行？</summary><p><a href="ai-wrapped.zip?v=141afd64e790" download>下载 Skill 压缩包</a>，解压后把完整的 <code>ai-wrapped</code> 文件夹放入当前 Agent 的技能目录，例如 Codex 的 <code>~/.codex/skills/</code> 或 Claude Code 的 <code>~/.claude/skills/</code>。开新对话说「使用 ai-wrapped 生成我的 AI 年报」。</p><p>也可在解压后的 <code>ai-wrapped</code> 目录直接运行 <code>python3 -I -B scripts/generate.py</code>，Windows 用 <code>py -3</code> 替换 <code>python3</code>。指定年份可追加 <code>--year 2026</code>。结果保存在用户主目录的 <code>AI-Wrapped</code> 文件夹。</p></details>
+    <details><summary>如何手动安装或直接运行？</summary><p><a href="ai-wrapped.zip?v=3450e9de5d26" download>下载 Skill 压缩包</a>，解压后把完整的 <code>ai-wrapped</code> 文件夹放入当前 Agent 的技能目录，例如 Codex 的 <code>~/.codex/skills/</code> 或 Claude Code 的 <code>~/.claude/skills/</code>。开新对话说「使用 ai-wrapped 生成我的 AI 年报」。</p><p>也可在解压后的 <code>ai-wrapped</code> 目录直接运行 <code>python3 -I -B scripts/generate.py</code>，Windows 用 <code>py -3</code> 替换 <code>python3</code>。指定年份可追加 <code>--year 2026</code>。结果保存在用户主目录的 <code>AI-Wrapped</code> 文件夹。</p></details>
     <details><summary>哪些数据会离开我的电脑？</summary><p>生成脚本在本机处理日志，不联网。报告含每日汇总和部分模型名称，请谨慎分享完整 HTML。参与榜单时，只有确认后的昵称、年份和五项统计会公开。榜单由 Cloudflare Workers 和 D1 提供，不需要登录。本机或浏览器保存随机管理凭据，服务端仅存其摘要。</p></details>
   </section>
 </main>

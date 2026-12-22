@@ -14,7 +14,7 @@ function validReceipt(ids){
 
 "use strict";
 const boardAPI="https://ai-wrapped-board-2026.miracle-ll.chatgpt.site/v2/board";
-const zipHash="141afd64e79094973ea00c080de4785dcc19a79758a1a13b84d82db252418697";
+const zipHash="3450e9de5d26672602539b3b84f2f76ccae70b4002b678fbfa324e6ab76b7134";
 const archive=`https://slin-code.github.io/ai-wrapped/ai-wrapped.zip?v=${zipHash.slice(0,12)}`;
 const installText=`请帮我下载并安装 AI Wrapped Skill（${archive}）。先核对 ZIP 的 SHA-256 为 ${zipHash}，不一致就停止。将解压后的 ai-wrapped 文件夹完整安装到当前 Agent 的用户技能目录，已有版本先问我。然后按 SKILL.md 生成我的 2026 年 AI 年报，默认汇总所有支持的本地来源。不要上传日志或年报。最后用澄清器先问我是否参与年度榜单。同意后再用澄清器展示随机昵称，允许换一个或自填。等我选定昵称后，优先用浏览器工具按 Skill 指引自动提交已确认的昵称和统计。无法直传且没有浏览器工具时，给我预填链接即可，不要反复诊断或重试。`;
 const formatNumber=new Intl.NumberFormat("zh-CN");

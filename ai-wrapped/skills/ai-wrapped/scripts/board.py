@@ -149,7 +149,8 @@ def prepare_form(stats, alias):
     # Only the public fields go into the fragment. Opening it never posts a score.
     fields = ",".join(map(str, stats)) + "&nick=" + urllib.parse.quote(alias, safe="")
     print("OPEN_BOARD 已备好表单，尚未上榜。直接用浏览器打开 WEB，核对后确认一次。不要探测接口或重跑命令。没有浏览器工具时把链接交给用户。")
-    print("WEB", SITE + "#join=" + fields)
+    # Older cached pages accept numeric-only links. Pin the form version, never user data, in the query.
+    print("WEB", SITE + "?form=2#join=" + fields)
     print("CHECK", describe(stats))
     return 0
 
