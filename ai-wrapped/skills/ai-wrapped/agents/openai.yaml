@@ -1,0 +1,4 @@
+interface:
+  display_name: "AI Wrapped · 我和 AI 的这一年"
+  short_description: "从本机多款 Agent 的用量记录生成六页交互年报和分享卡"
+  default_prompt: "用 $ai-wrapped 生成我今年的 AI 年报，汇总本机所有支持的 Agent。"

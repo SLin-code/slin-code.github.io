@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0a0920">
+  <meta name="description" content="复制口令，让常用的 Agent 汇总本机 AI 用量，生成六页像素风互动年报。支持 Codex、Claude Code、ZCode、WorkBuddy 等 9 款 Agent。">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://api.github.com; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>AI Wrapped 2026 · 我和 AI 的这一年</title>
+  <link rel="icon" href="robot.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="site.css">
+  <script src="landscape.js" defer></script>
+  <script src="site.js" defer></script>
+</head>
+<body>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .7a11.6 11.6 0 0 0-3.66 22.61c.58.11.79-.26.79-.56V20.6c-3.22.7-3.9-1.37-3.9-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.04 1.77 2.71 1.26 3.37.96.11-.75.4-1.26.74-1.55-2.57-.29-5.28-1.29-5.28-5.73 0-1.27.46-2.31 1.2-3.12-.11-.29-.52-1.48.12-3.08 0 0 .98-.31 3.19 1.19a11.13 11.13 0 0 1 5.8 0c2.21-1.5 3.18-1.19 3.18-1.19.64 1.6.23 2.79.12 3.08.75.81 1.2 1.85 1.2 3.12 0 4.46-2.71 5.43-5.3 5.72.42.36.79 1.06.79 2.14v3.19c0 .3.21.68.8.56A11.6 11.6 0 0 0 12 .7Z"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15.5 5V3H3v12h2"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></symbol>
+  <symbol id="play" viewBox="0 0 20 20"><path stroke="none" fill="currentColor" d="M3 2h3v2h4v2h3v2h4v4h-4v2h-3v2H6v2H3z"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+  <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 5 2.2c-1.3.9-2 1.3-2 2.8m0 2.6v.3"/></symbol>
+  <symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="coin" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3.1"/><path d="M4 6v11.7a8 3.2 0 0 0 16 0V6m-16 6a8 3.2 0 0 0 16 0"/></symbol>
+  <symbol id="chat" viewBox="0 0 24 24"><path d="M21 15a3 3 0 0 1-3 3H9l-5 3v-4a3 3 0 0 1-1-2V7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3zM7 9h10M7 13h6"/></symbol>
+  <symbol id="calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M4 10h16M8 3v4m8-4v4m-8 7h1m3 0h1m3 0h1m-9 3h1m3 0h1"/></symbol>
+  <symbol id="fire" viewBox="0 0 24 24"><path d="M12 22c5 0 8-4 8-8 0-3-1-6-3-8 0 3-2 4-2 4s0-5-6-8c1 6-5 8-5 13 0 4 3 7 8 7Z"/><path d="M11 21c-4-2 0-5 1-8 4 4 4 6 1 8"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="trophy" viewBox="0 0 22 22">
+    <path fill="#be6a48" d="M4 3h14v1h4v6h-2v2h-4v1h-2v2h-1v2h4v2h1v2H4v-2h1v-2h4v-2H8v-2H6v-1H2v-2H0V4h4zm0 3H2v3h2v1h1V8H4zm14 0v2h-1v2h1V9h2V6z" fill-rule="evenodd"/>
+    <path fill="#ffc05a" d="M4 2h14v2h-1v5h-1v2h-2v2h-2v4h4v2H6v-2h4v-4H8v-2H6V9H5V4H4zM0 3h4v2H2v3h2v1h2v2H3v-1H1V8H0zm22 0h-4v2h2v3h-2v1h-2v2h3v-1h2V8h1z"/>
+    <path fill="#ffed93" d="M4 1h14v2H4zm2 3h2v4H6zM5 18h11v1H5zM10 4h2v2h2v2h-2v2h-2V8H8V6h2z"/>
+  </symbol>
+</svg>
+<div class="hero" id="top">
+  <canvas id="sky" aria-hidden="true"></canvas><canvas id="lights" aria-hidden="true"></canvas>
+  <header class="wrap">
+    <a class="brand" href="#top"><img src="robot.svg" alt="" width="36" height="32">AI Wrapped</a>
+    <nav aria-label="主导航">
+      <a href="#board">年度榜单</a><a href="#guide">使用指南</a>
+      <a class="github" href="https://github.com/SLin-code/slin-code.github.io/tree/main/ai-wrapped" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#github"/></svg>GitHub</a>
+    </nav>
+  </header>
+  <div class="wrap intro">
+    <div id="year-art" aria-label="2026">2026</div>
+    <h1>我和 AI 的这一年</h1>
+    <p class="lead"><span>自动汇总本机 AI 用量，生成专属年报。</span><span>支持 9 款 Agent。</span></p>
+    <div class="actions">
+      <button class="primary" data-copy><svg aria-hidden="true"><use href="#copy"/></svg><span>复制安装口令</span></button>
+      <button class="preview" data-preview><svg aria-hidden="true"><use href="#play"/></svg>预览年报</button>
+    </div>
+    <div class="hint">粘贴到常用的 Agent 运行 <i></i> <a href="ai-wrapped.zip" download><svg aria-hidden="true"><use href="#down"/></svg>下载 ZIP</a></div>
+  </div>
+</div>
+<main class="wrap">
+  <section id="board" aria-labelledby="board-title">
+    <div class="section-heading">
+      <h2 id="board-title"><svg class="trophy" aria-hidden="true"><use href="#trophy"/></svg>年度排行榜</h2>
+      <div class="year-picker"><select id="period" aria-label="榜单年份"><option>2026</option></select></div>
+      <button class="explain" data-rules><svg aria-hidden="true"><use href="#help"/></svg>如何上榜</button>
+    </div>
+    <div class="metrics" role="group" aria-label="排行维度">
+      <button data-key="tokens" aria-pressed="true"><svg aria-hidden="true"><use href="#coin"/></svg><span>Token<span class="suffix"> 用量</span></span></button>
+      <button data-key="sessions" aria-pressed="false"><svg aria-hidden="true"><use href="#chat"/></svg><span>会话次数</span></button>
+      <button data-key="days" aria-pressed="false"><svg aria-hidden="true"><use href="#calendar"/></svg><span>活跃天数</span></button>
+      <button data-key="streak" aria-pressed="false"><svg aria-hidden="true"><use href="#fire"/></svg><span>连续活跃</span></button>
+      <button data-key="seconds" aria-pressed="false"><svg aria-hidden="true"><use href="#clock"/></svg><span>最长会话</span></button>
+    </div>
+    <div class="sheet">
+      <div class="sheet-head"><span>排名</span><span>参与者</span><span id="column">Token 用量</span></div>
+      <div id="results" aria-live="polite"><p class="status">正在读取公开榜单…</p></div>
+    </div>
+    <div class="caption"><span id="summary">数据由参与者自愿公开</span><button id="refresh">刷新榜单</button></div>
+  </section>
+  <section id="guide" aria-labelledby="guide-title">
+    <div class="section-heading"><h2 id="guide-title"><img src="robot.svg" alt="" width="36" height="32">使用指南</h2></div>
+    <div class="guide-content">
+      <ol>
+        <li><h3>复制口令，交给你的 Agent</h3><p>在使用 AI 的电脑上，把安装口令发给能运行本地命令的 Agent。需要 Python 3.9 或以上版本。</p><button class="small" data-copy><svg aria-hidden="true"><use href="#copy"/></svg><span>复制安装口令</span></button></li>
+        <li><h3>打开你的年度报告</h3><p>Skill 会自动汇总可读取的记录。打开返回的 HTML，翻阅六页年报，保存你的年度卡片。</p><button class="small" data-preview><svg aria-hidden="true"><use href="#play"/></svg>预览年报</button></li>
+        <li><h3>自己决定是否上榜</h3><p>默认仅保存在本机。想参与时，在年报最后一页检查汇总数据，确认后由你本人在 GitHub 发布。</p><button class="small" data-rules><svg aria-hidden="true"><use href="#help"/></svg>查看上榜规则</button></li>
+      </ol>
+    </div>
+    <details><summary>支持哪些 Agent？</summary><p>Codex、Claude Code、ZCode、WorkBuddy、CodeBuddy、OpenCode、Gemini CLI、Pi 和 OpenClaw。只需在一款 Agent 里运行一次。仅统计本机保留、带日期和用量的受支持记录。不同工具对缓存与推理的计数口径可能不同。</p></details>
+    <details><summary>如何手动安装或直接运行？</summary><p><a href="ai-wrapped.zip" download>下载 Skill 压缩包</a>，解压后把完整的 <code>ai-wrapped</code> 文件夹放入当前 Agent 的技能目录，例如 Codex 的 <code>~/.codex/skills/</code> 或 Claude Code 的 <code>~/.claude/skills/</code>。开新对话说「使用 ai-wrapped 生成我的 AI 年报」。</p><p>也可在解压后的 <code>ai-wrapped</code> 目录直接运行 <code>python3 -I -B scripts/generate.py</code>，Windows 用 <code>py -3</code> 替换 <code>python3</code>。指定年份可追加 <code>--year 2026</code>。结果保存在用户主目录的 <code>AI-Wrapped</code> 文件夹。</p></details>
+    <details><summary>哪些数据会离开我的电脑？</summary><p>生成脚本在本机处理日志，不联网。报告含每日汇总和部分模型名称，请谨慎分享完整 HTML。上榜时只有你确认的年份和五项指标会发送给 GitHub，发布后与你的 GitHub 用户名一起公开。榜单读取 GitHub 的公开 Issues。</p></details>
+  </section>
+</main>
+<footer class="wrap"><a class="brand" href="#top"><img src="robot.svg" alt="" width="26" height="23">AI Wrapped</a><a href="#top">回到顶部 ↑</a></footer>
+<dialog id="demo" aria-label="预览示例年报"><div class="dialog-bar"><strong>年报预览 · 示例数据</strong><button data-close aria-label="关闭预览"><svg><use href="#cross"/></svg></button></div></dialog>
+<dialog id="rules" aria-labelledby="rule-heading">
+  <div class="dialog-bar"><h3 id="rule-heading">如何上榜</h3><button data-close aria-label="关闭规则"><svg><use href="#cross"/></svg></button></div>
+  <p>生成自己的年报，在最后一页选择「参与排行榜」。核对数字，勾选同意后打开 GitHub，登录并发布预填的公开 Issue。示例年报不能参赛。</p>
+  <p>年份、Token 用量、会话次数、活跃天数、最长连续活跃天数、最长会话跨度（含等待时间）和 GitHub 用户名将公开。缺少跨度时不参加该项排名。</p>
+  <p>榜单仅供交流，数据为用户自报。每个 GitHub 账号每年以最新创建的有效记录为准，同分并列。发布后可刷新榜单。关闭最新 Issue 即可下榜，关闭不等于删除公开内容。</p>
+  <a href="https://github.com/SLin-code/slin-code.github.io/issues?q=is%3Aissue+%22%5BAI+Wrapped%5D%22+in%3Atitle" target="_blank" rel="noopener">在 GitHub 查看公开记录 ↗</a>
+</dialog>
+<dialog id="manual" aria-label="手动复制安装口令">
+  <div class="dialog-bar"><h3>手动复制安装口令</h3><button data-close aria-label="关闭"><svg><use href="#cross"/></svg></button></div>
+  <p>浏览器未允许自动复制，请复制下方口令，粘贴给常用的 Agent。</p><textarea readonly aria-label="安装口令"></textarea>
+</dialog>
+<div id="toast" role="status"></div>
+</body>
+</html>
