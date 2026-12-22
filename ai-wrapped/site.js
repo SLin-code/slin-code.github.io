@@ -1,8 +1,9 @@
 "use strict";
 const repository="SLin-code/slin-code.github.io";
-const archive="https://slin-code.github.io/ai-wrapped/ai-wrapped.zip";
-const installText=`请帮我下载并安装 AI Wrapped Skill（${archive}）。先核对 ZIP 的 SHA-256 为 d1cb1c99d5b8b89b993f751c7672e2c135c2c8195ef221f017c3ac572a8a5dda，不一致就停止。将解压后的 ai-wrapped 文件夹完整安装到当前 Agent 的用户技能目录，已有版本先问我。然后按 SKILL.md 生成我的 AI 年报，默认汇总所有支持的本地来源。不要上传日志或报告，上榜须由我本人另行确认。`;
-const fullYear=new Date().getFullYear();
+const zipHash="c3c7184a11a5f9a2511b690a015cd3c7d3a12d991cef29745a20f75f175984d0";
+const archive=`https://slin-code.github.io/ai-wrapped/ai-wrapped.zip?v=${zipHash.slice(0,12)}`;
+const installText=`请帮我下载并安装 AI Wrapped Skill（${archive}）。先核对 ZIP 的 SHA-256 为 ${zipHash}，不一致就停止。将解压后的 ai-wrapped 文件夹完整安装到当前 Agent 的用户技能目录，已有版本先问我。然后按 SKILL.md 生成我的 2026 年 AI 年报，默认汇总所有支持的本地来源。不要上传日志或报告，上榜须由我本人另行确认。`;
+const boardYear=year;
 const formatNumber=new Intl.NumberFormat("zh-CN");
 const sampleNames=["PixelCat","taro","LemonByte","Mochi","PeachCode","indigo"];
 const sampleRows=[
@@ -10,19 +11,12 @@ const sampleRows=[
   [208156209,1896,287,77,28718],[189420315,1540,238,32,48432],
   [153112448,2510,204,63,45312],[90433260,978,216,51,null]
 ].map(([tokens,sessions,days,streak,seconds],index)=>({tokens,sessions,days,streak,seconds,login:sampleNames[index],id:index+1}));
-let messageTimer;
-function flash(message){
-  clearTimeout(messageTimer);
-  $("#toast").textContent=message;
-  messageTimer=setTimeout(()=>$("#toast").textContent="",3600);
-}
 async function copyPrompt(button){
   try{
     await navigator.clipboard.writeText(installText);
     const label=button.querySelector("span"),icon=button.querySelector("use");
     icon.setAttribute("href","#check");
     label.textContent="口令已复制";
-    flash("已复制，粘贴给你常用的 Agent 即可安装");
     clearTimeout(button.resetTimer);
     button.resetTimer=setTimeout(()=>{
       label.textContent="复制安装口令";
@@ -39,7 +33,7 @@ const demo=$("#demo");
 function openDemo(){
   const frame=document.createElement("iframe");
   frame.title="六页交互年报示例";
-  frame.src="demo.html";
+  frame.src=$("#inline-report").src.split("#")[0];
   frame.setAttribute("sandbox","allow-scripts allow-downloads");
   demo.append(frame);
   demo.showModal();
@@ -58,12 +52,9 @@ document.querySelectorAll("[data-preview]").forEach(button=>button.onclick=openD
 document.querySelectorAll("[data-close]").forEach(button=>button.onclick=()=>button.closest("dialog").close());
 document.querySelectorAll("[data-rules]").forEach(button=>button.onclick=()=>$("#rules").showModal());
 
-const results=$("#results"),picker=$("#period");
+const results=$("#results");
 const pageSize=10;
 let selected="tokens",page=0,examples=false,loading=false,failed=false,entries=[];
-picker.replaceChildren();
-for(let year=fullYear;year>=2020;year--)picker.add(new Option(year,year));
-picker.onchange=()=>{examples=false;page=0;renderBoard()};
 for(const button of document.querySelectorAll("[data-key]")){
   button.onclick=()=>{
     selected=button.dataset.key;
@@ -85,13 +76,13 @@ function parseScore(issue){
     !/^[a-zA-Z0-9-]{1,39}$/.test(issue.user.login)||typeof issue.body!=="string"||issue.body.length>600)return null;
   const lines=issue.body.replace(/\r/g,"").trim().split("\n");
   if(lines.length!==7||lines[0]!=="AI Wrapped / v1"||lines[2]!=="```json"||lines[4]!=="```"||
-     lines[6]!=="我同意公开以上数据并参加年度排行榜。")return null;
+     !["我同意公开以上数据并参加年度榜单。","我同意公开以上数据并参加年度排行榜。"].includes(lines[6]))return null;
   let score;
   try{score=JSON.parse(lines[3])}catch{return null}
   if(!score||Object.keys(score).sort().join(",")!=="days,seconds,sessions,streak,tokens,year")return null;
   const {year,tokens,sessions,days,streak,seconds}=score;
   if(![year,tokens,sessions,days,streak].every(value=>Number.isSafeInteger(value)&&value>0)||
-     year<2020||year>fullYear||issue.title!==`[AI Wrapped] ${year}`)return null;
+     year!==boardYear||issue.title!==`[AI Wrapped] ${year}`)return null;
   const yearDays=(Date.UTC(year+1,0,1)-Date.UTC(year,0,1))/86400000;
   if(sessions>tokens||days>tokens||days>yearDays||streak>days||
      seconds!==null&&(!Number.isSafeInteger(seconds)||seconds<1||seconds>(yearDays*24+1)*3600))return null;
@@ -168,30 +159,33 @@ function action(label,callback){
   return button;
 }
 function renderBoard(){
-  const summary=$("#summary");
+  const head=$(".sheet-head");
+  head.hidden=true;
   const refresh=$("#refresh");
-  refresh.textContent=examples?"返回公开榜单":"刷新榜单";
+  $("#board-title span").textContent=examples?"示例榜单":"年度榜单";
+  refresh.title=examples?"返回年度榜单":"刷新榜单";
+  refresh.setAttribute("aria-label",refresh.title);
+  refresh.querySelector("svg").toggleAttribute("hidden",examples);
+  refresh.querySelector("span").hidden=!examples;
   refresh.disabled=loading;
   results.replaceChildren();
   if(loading){
-    results.append(element("p","status","正在读取公开榜单…"));
-    summary.textContent="数据由参与者自愿公开";
+    results.append(element("p","status","加载中…"));
     return;
   }
-  const pool=examples?sampleRows:entries.filter(item=>item.year===Number(picker.value));
+  const pool=examples?sampleRows:entries;
   const list=pool.filter(item=>item[selected]!==null).sort((first,second)=>second[selected]-first[selected]||first.id-second.id);
   const unavailable=failed&&!examples;
-  summary.textContent=examples?"示例数据 · 不计入公开排名":unavailable?"暂时无法读取公开记录":`${list.length} 人参与 · 用户自报，未经核验${selected==="seconds"?" · 时:分:秒，含等待时间":""}`;
   if(!list.length||unavailable){
     const box=element("div","empty"),group=element("div","companions");
     group.append(avatar(6),avatar(7),avatar(8));
-    const label=unavailable?"暂时无法连接 GitHub":pool.length?"暂无可比较的会话跨度":"还没有人上榜";
-    box.append(group,element("strong","",label),element("p","",unavailable?"请稍后刷新，或先看看示例。":pool.length?"只有带首尾时间的会话会参加这一项。":"生成你的年报，在最后一页选择「参与排行榜」。"));
+    const label=unavailable?"暂时无法连接 GitHub":pool.length?"暂无可比较的会话跨度":"等你第一个上榜";
+    box.append(group,element("strong","",label));
     box.append(action("查看示例榜单",()=>{examples=true;page=0;renderBoard()}));
     results.append(box);
     return;
   }
-  if(examples)results.append(element("p","status","以下为虚构示例，仅供体验排名切换"));
+  head.hidden=false;
   let place=0;
   list.forEach((item,index)=>{
     if(index===0||list[index-1][selected]!==item[selected])place=index+1;

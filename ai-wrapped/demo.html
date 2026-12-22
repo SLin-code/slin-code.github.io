@@ -309,6 +309,22 @@ dialog .pixel-button{width:100%;margin-top:21px;font-size:16px;height:52px}
   .intensity i{width:7px;height:7px}
   .switch button{padding:5px 7px}
 }
+.inline header{display:none}
+.inline footer{height:64px;padding-bottom:6px}
+.inline .sample span{display:none}
+.inline .story{padding-bottom:0}
+.inline main{padding:18px 0 0}
+.inline #nextPages .glass{width:40px;height:40px;min-width:40px}
+@media(max-width:599px){
+  .inline main{padding-top:8px}
+  .inline footer{height:60px}
+  .inline .story{gap:16px;padding-block:5px}
+  .inline #track{gap:3px}
+  .inline #track button{width:5.5vw}
+  .inline .sample{margin-inline:auto 8px}
+  .inline #nextPages{gap:6px}
+  .inline #nextPages .glass{width:36px;height:36px;min-width:36px}
+}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
@@ -905,6 +921,11 @@ function demoReport(){
     longest:{...longest,seconds:longest.minutes*60},largest:biggest(sessions,"tokens"),issues:{},missing:[]};
 }
 const report=demoReport();
+if(window!==parent&&location.hash==="#inline"){
+  document.body.classList.add("inline");
+  scene=1;
+  paint();
+}
 </script>
 <script>
 const {year,lastDay}=report;
@@ -1161,7 +1182,7 @@ function ending(){
   return `<section class="page story outro"><div class="copy"><div class="kicker">${pixelStar}年度回顾</div><h2>你的年度关键词是${large(data.badge)}</h2>
     <p class="detail">${data.reason}</p><div class="cluster outro-actions">
     <button class="pixel-button" data-save>保存年度卡片 ${icon("go")}</button>
-    ${report.demo?"":`<button class="join-board" data-join>参与排行榜 ${icon("right")}</button>`}
+    ${report.demo||year!==2026?"":`<button class="join-board" data-join>参与年度榜单 ${icon("right")}</button>`}
     <button class="minor" data-page="0">再看一遍</button></div></div>
     <button class="card-preview" aria-label="预览年度卡片" data-share><img alt="${data.badge} · ${year} 年度卡片" src="${card()}"></button></section>`;
 }
@@ -1189,15 +1210,15 @@ function go(index){
   update("main");window.scrollTo(0,0);
 }
 function openLeaderboard(){
-  if(report.demo||popup.open)return;
+  if(report.demo||year!==2026||popup.open)return;
   const score={year,tokens:data.tokens,sessions:data.count,days:data.days.length,streak:data.streak.length,seconds:data.longest?.seconds??null};
   const labels={year:"年份",tokens:"Token 总量",sessions:"会话次数",days:"活跃天数",streak:"最长连续天数",seconds:"最长会话跨度（秒）"};
   const preview=Object.entries(score).map(([key,value])=>`<dt>${labels[key]}</dt><dd>${value===null?"无记录":key==="year"?year:integer(value)}</dd>`).join("");
-  popup.innerHTML=`<div class="panel-head"><h3 id="popupTitle">参加年度排行榜？</h3><button aria-label="关闭" class="glass" id="dismiss">${icon("cross")}</button></div>
+  popup.innerHTML=`<div class="panel-head"><h3 id="popupTitle">参加年度榜单？</h3><button aria-label="关闭" class="glass" id="dismiss">${icon("cross")}</button></div>
   <p>年报默认只保存在本机。以下汇总值将发送给 GitHub。发布公开 Issue 后，任何人都能看到这些数字和你的 GitHub 用户名。</p>
   <dl class="stats-preview">${preview}</dl>
   <p>接收仓库为 SLin-code/slin-code.github.io。不会发送对话、项目、文件路径或年报。关闭最新的上榜 Issue 可以下榜，公开内容仍可能被查看或留存。</p>
-  <label class="opt-in"><input type="checkbox" id="consent">我同意将以上数据发送给 GitHub 并公开参与排行榜</label>
+  <label class="opt-in"><input type="checkbox" id="consent">我同意将以上数据发送给 GitHub 并参与年度榜单</label>
   <button disabled class="pixel-button" id="sendScore">前往 GitHub 确认发布 ${icon("go")}</button>
   <button class="minor cancel-join" id="cancelJoin">仅保留在本机</button>`;
   const consent=$("#consent"),send=$("#sendScore");
@@ -1207,7 +1228,7 @@ function openLeaderboard(){
     if(!event.isTrusted||!consent.checked||!popup.open)return;
     const address=new URL("https://github.com/SLin-code/slin-code.github.io/issues/new");
     address.searchParams.set("title",`[AI Wrapped] ${year}`);
-    address.searchParams.set("body",`AI Wrapped / v1\n\n\`\`\`json\n${JSON.stringify(score)}\n\`\`\`\n\n我同意公开以上数据并参加年度排行榜。`);
+    address.searchParams.set("body",`AI Wrapped / v1\n\n\`\`\`json\n${JSON.stringify(score)}\n\`\`\`\n\n我同意公开以上数据并参加年度榜单。`);
     window.open(address.href,"_blank","noopener,noreferrer");
     popup.close();
     notify("请在 GitHub 完成发布后查看榜单。");
@@ -1334,7 +1355,7 @@ addEventListener("touchend",event=>{
 },{passive:true});
 let lastWheel=-1000,wheel=0;
 addEventListener("wheel",event=>{
-  if(popup.open||event.ctrlKey||event.target.closest(".many")||document.documentElement.scrollHeight>innerHeight+2)return;
+  if(document.body.classList.contains("inline")||popup.open||event.ctrlKey||event.target.closest(".many")||document.documentElement.scrollHeight>innerHeight+2)return;
   if(performance.now()-lastWheel<750)return;
   wheel+=event.deltaY;
   if(Math.abs(wheel)>70){go(scene+Math.sign(wheel));lastWheel=performance.now();wheel=0}

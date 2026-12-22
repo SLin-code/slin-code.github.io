@@ -482,4 +482,4 @@ function yearLogo(){
   }));
   return `<svg viewBox="0 0 40.8 11" role="img" aria-label="${year}"><defs><linearGradient id="yearTint" x2="0" y2="1"><stop stop-color="#e0d5ff"/><stop offset="1" stop-color="#ac94ff"/></linearGradient></defs><path fill="url(#yearTint)" d="${path}"/></svg>`;
 }
-const year=new Date().getFullYear();$("#year-art").innerHTML=yearLogo();
+const year=Number($("#year-art").textContent);$("#year-art").innerHTML=yearLogo();
