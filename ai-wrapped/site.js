@@ -55,6 +55,7 @@ document.querySelectorAll("[data-rules]").forEach(button=>button.onclick=()=>$("
 const results=$("#results");
 const pageSize=10;
 let selected="tokens",page=0,examples=false,loading=false,failed=false,entries=[];
+let retryAt=0;
 for(const button of document.querySelectorAll("[data-key]")){
   button.onclick=()=>{
     selected=button.dataset.key;
@@ -97,6 +98,12 @@ async function readBoard(){
     let records;
     try{
       const response=await fetch(url,{credentials:"omit",signal:controller.signal,referrerPolicy:"no-referrer"});
+      if(response.status===429||(response.status===403&&response.headers.get("x-ratelimit-remaining")==="0")){
+        const reset=Number(response.headers.get("x-ratelimit-reset"))*1000;
+        const delay=Number(response.headers.get("retry-after"))||60;
+        retryAt=reset>Date.now()?reset:Date.now()+delay*1000;
+        setTimeout(()=>{if(failed&&!examples)renderBoard()},retryAt-Date.now()+1000);
+      }
       if(!response.ok)throw new Error("GitHub");
       records=await response.json();
     }finally{clearTimeout(timer)}
@@ -167,7 +174,8 @@ function renderBoard(){
   refresh.setAttribute("aria-label",refresh.title);
   refresh.querySelector("svg").toggleAttribute("hidden",examples);
   refresh.querySelector("span").hidden=!examples;
-  refresh.disabled=loading;
+  const limited=retryAt>Date.now();
+  refresh.disabled=loading||(!examples&&limited);
   results.replaceChildren();
   if(loading){
     results.append(element("p","status","加载中…"));
@@ -179,7 +187,12 @@ function renderBoard(){
   if(!list.length||unavailable){
     const box=element("div","empty"),group=element("div","companions");
     group.append(avatar(6),avatar(7),avatar(8));
-    const label=unavailable?"暂时无法连接 GitHub":pool.length?"暂无可比较的会话跨度":"等你第一个上榜";
+    let label=pool.length?"暂无可比较的会话跨度":"等你第一个上榜";
+    if(unavailable)label="暂时无法加载榜单";
+    if(limited){
+      const time=new Date(Math.ceil(retryAt/60000)*60000).toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit",hour12:false});
+      label="访问频繁，"+time+" 后可刷新";
+    }
     box.append(group,element("strong","",label));
     box.append(action("查看示例榜单",()=>{examples=true;page=0;renderBoard()}));
     results.append(box);
@@ -203,6 +216,7 @@ async function refreshBoard(){
   if(loading)return;
   page=0;
   if(examples){examples=false;renderBoard();return}
+  if(retryAt>Date.now())return;
   failed=false;
   loading=true;
   renderBoard();
@@ -211,4 +225,11 @@ async function refreshBoard(){
   finally{loading=false;renderBoard()}
 }
 $("#refresh").onclick=refreshBoard;
-refreshBoard();
+if("IntersectionObserver" in window){
+  const observer=new IntersectionObserver(changes=>{
+    if(!changes.some(change=>change.isIntersecting))return;
+    observer.disconnect();
+    refreshBoard();
+  },{rootMargin:"160px 0px"});
+  observer.observe($("#board"));
+}else refreshBoard();
