@@ -103,6 +103,33 @@ dialog{width:min(92vw,495px);max-height:90svh;padding:26px;border:1px solid #fff
 dialog::backdrop{background:#05041bc9;backdrop-filter:blur(10px)}
 .dialog-bar button{border-radius:50%;width:34px;height:34px;background:#35305b}
 .dialog-bar button:hover{background:#544980}
+#withdraw:not([hidden])~.explain{margin-left:0}
+#withdraw{color:var(--light)}
+.dialog-bar:last-child button{width:auto;height:44px;padding:0 19px;border-radius:11px;font-weight:600}
+.dialog-bar .submit{background:var(--light);color:#1d153a}
+.dialog-bar .submit:hover{background:#e1d4ff}
+.dialog-bar .submit:disabled{opacity:.45;cursor:default}
+#join>label[for]{display:block;margin:19px 0 8px;font-size:14px;color:#dcd8fb}
+.alias-row,.confirm{display:flex;gap:12px;align-items:center;font-size:15px}
+.alias-row input{flex:1;min-width:0;border-radius:10px;border:1px solid #595381;background:#100f28;color:white;font:inherit;padding:11px 12px}
+.alias-row input:focus{outline:2px solid var(--light)}
+#shuffle{color:var(--light);gap:6px;white-space:nowrap}
+#summary-values{display:grid;grid-template-columns:1fr auto;gap:8px;background:#100f28;border-radius:12px;margin:17px 0;padding:14px;font-size:14px;color:#bdb9db}
+#summary-values dd{margin:0;text-align:right;font:600 14px/1.5 var(--mono);color:#e2d6ff}
+.confirm{align-items:start;cursor:pointer;gap:9px;font-size:14px}
+.confirm input{margin:3px 0 0;width:17px;height:17px;accent-color:var(--light);flex-shrink:0}
+dialog .feedback{margin:10px 0;font-size:14px;color:#ffb89a}
+dialog:has(.submit){padding:clamp(16px,4.5vw,27px)}
+.entry.mine{background:#2c2050}
+#board-status{color:var(--light);font-size:14px}
+#board-status:not(:empty){margin-bottom:14px}
+@media(max-width:390px){
+  #board .section-heading{gap:7px}
+  #board .explain svg{display:none}
+  #board:has(#withdraw:not([hidden])) h2{font-size:19px;gap:6px}
+  #summary-values{font-size:13px;padding:10px}
+  #summary-values dd{font-size:12px}
+}
 #demo{width:min(94vw,1320px);max-width:100%;height:min(92svh,940px);max-height:100svh;padding:0;overflow:hidden}
 #demo .dialog-bar{height:54px;padding:0 14px 0 22px;font-size:14px;color:#dfdafa}
 iframe{display:block;border:0;width:100%}

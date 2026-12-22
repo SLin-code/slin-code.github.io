@@ -446,7 +446,7 @@ def main():
     content = render(template, report)
     output = save(content, Path.home() / "AI-Wrapped", year)
     print(f"OK {year} · 仅本机留存用量：" + "、".join(entry["name"] for entry in report["agents"]))
-    print("HTML", output)
+    print("HTML", "~/AI-Wrapped/" + output.name)
     if report["missing"]:
         print("有文件但当年无可用记录：" + "、".join(report["missing"]))
     if report["issues"]:

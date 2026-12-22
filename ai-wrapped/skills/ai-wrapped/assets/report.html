@@ -156,11 +156,6 @@ h2 strong{color:var(--lilac);font-weight:750}
 .join-board{color:#e3d8ff;font-size:15px;min-height:40px;gap:6px}
 .join-board svg{width:16px;height:16px}
 .join-board:hover{color:#fff}
-.opt-in{display:flex;align-items:flex-start;gap:9px;line-height:1.6;margin-top:16px;font-size:14px;cursor:pointer}
-.opt-in input{accent-color:var(--accent);width:18px;height:18px;flex:none;margin:2px 0 0}
-.stats-preview{display:grid;grid-template-columns:1fr auto;gap:10px;font-size:14px;color:#ddd9ef;background:#0e0d29;padding:15px;border-radius:14px}
-.stats-preview dd{margin:0;font:600 14px var(--mono);text-align:right;color:var(--accent)}
-.cancel-join{display:flex;width:100%;margin-top:8px}
 .minor{color:#cdcae7;font-size:15px;min-height:36px}
 .card-preview{display:block;width:min(27vw,37.8vh,460px);margin:auto;transform:rotate(4deg);border-radius:14px;overflow:hidden;box-shadow:0 24px 90px #0005,0 0 80px #9475ff35;outline:1px solid #d5bfff55}
 .card-preview:hover{transform:rotate(1deg) scale(1.02)}
@@ -1137,7 +1132,7 @@ function ending(){
   return `<section class="page story outro"><div class="copy"><div class="kicker">${pixelStar}年度回顾</div><h2>你的年度关键词是${large(data.badge)}</h2>
     <p class="detail">${data.reason}</p><div class="cluster outro-actions">
     <button class="pixel-button" data-save>保存年度卡片 ${icon("go")}</button>
-    ${report.demo||year!==2026?"":`<button class="join-board" data-join>参与年度榜单 ${icon("right")}</button>`}
+    ${report.demo||year!==2026?"":`<button class="join-board" data-join title="去榜单页核对数字、填写昵称，确认后才公开">参与年度榜单 ${icon("right")}</button>`}
     <button class="minor" data-page="0">再看一遍</button></div></div>
     <button class="card-preview" aria-label="预览年度卡片" data-share><img alt="${data.badge} · ${year} 年度卡片" src="${card()}"></button></section>`;
 }
@@ -1166,29 +1161,10 @@ function go(index){
 }
 function openLeaderboard(){
   if(report.demo||year!==2026||popup.open)return;
-  const score={year,tokens:data.tokens,sessions:data.count,days:data.days.length,streak:data.streak.length,seconds:data.longest?.seconds??null};
-  const labels={year:"年份",tokens:"Token 总量",sessions:"会话次数",days:"活跃天数",streak:"最长连续天数",seconds:"最长会话跨度（秒）"};
-  const preview=Object.entries(score).map(([key,value])=>`<dt>${labels[key]}</dt><dd>${value===null?"无记录":key==="year"?year:integer(value)}</dd>`).join("");
-  popup.innerHTML=`<div class="panel-head"><h3 id="popupTitle">参加年度榜单？</h3><button aria-label="关闭" class="glass" id="dismiss">${icon("cross")}</button></div>
-  <p>年报默认只保存在本机。以下汇总值将发送给 GitHub。发布公开 Issue 后，任何人都能看到这些数字和你的 GitHub 用户名。</p>
-  <dl class="stats-preview">${preview}</dl>
-  <p>接收仓库为 SLin-code/slin-code.github.io。不会发送对话、项目、文件路径或年报。关闭最新的上榜 Issue 可以下榜，公开内容仍可能被查看或留存。</p>
-  <label class="opt-in"><input type="checkbox" id="consent">我同意将以上数据发送给 GitHub 并参与年度榜单</label>
-  <button disabled class="pixel-button" id="sendScore">前往 GitHub 确认发布 ${icon("go")}</button>
-  <button class="minor cancel-join" id="cancelJoin">仅保留在本机</button>`;
-  const consent=$("#consent"),send=$("#sendScore");
-  consent.onchange=()=>{send.disabled=!consent.checked};
-  $("#cancelJoin").onclick=()=>popup.close();
-  send.onclick=event=>{
-    if(!event.isTrusted||!consent.checked||!popup.open)return;
-    const address=new URL("https://github.com/SLin-code/slin-code.github.io/issues/new");
-    address.searchParams.set("title",`[AI Wrapped] ${year}`);
-    address.searchParams.set("body",`AI Wrapped / v1\n\n\`\`\`json\n${JSON.stringify(score)}\n\`\`\`\n\n我同意公开以上数据并参加年度榜单。`);
-    window.open(address.href,"_blank","noopener,noreferrer");
-    popup.close();
-    notify("请在 GitHub 完成发布后查看榜单。");
-  };
-  popup.showModal();
+  const stats=[year,data.tokens,data.count,data.days.length,data.streak.length,data.longest?.seconds??0];
+  if(!stats.every(n=>Number.isSafeInteger(n)&&n>=0))return notify("汇总数据异常，无法上榜。");
+  // Fragments stay in the browser. The landing page clears this before asking for a nickname.
+  window.open("https://slin-code.github.io/ai-wrapped/#join="+stats.join(","),"_blank","noopener,noreferrer");
 }
 function openDialog(shareCard){
   popup.innerHTML=`<div class="panel-head"><h3 id="popupTitle">${shareCard?"你的年度卡片":"关于这份年报"}</h3><button aria-label="关闭" class="glass" id="dismiss">${icon("cross")}</button></div>`+
