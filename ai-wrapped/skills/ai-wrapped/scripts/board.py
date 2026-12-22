@@ -17,7 +17,9 @@ API = "https://ai-wrapped-board-2026.miracle-ll.chatgpt.site/v2/agent"
 SITE = "https://slin-code.github.io/ai-wrapped/"
 ROOT = Path.home() / ".ai-wrapped"
 RECEIPT = ROOT / "board-2026.key"
-CANCEL = {"取消", "不", "算了", "放弃", "不参加", "不参与", "不上传", "不用了", "退出", "取消上榜", "不要", "cancel", "no", "stop"}
+CANCEL = {"取消", "不", "算了", "放弃", "不参加", "不参与", "不上传", "不用了", "退出", "取消上榜", "不要", "仅保留在本机", "cancel", "no", "stop"}
+PREFIXES = ("薄荷", "落日", "熬夜", "摸鱼", "像素", "奶茶", "月光", "云朵", "海盐", "闪电", "星空", "元气")
+PETS = ("橘猫", "水獭", "海豹", "柯基", "团子", "兔子", "松鼠", "企鹅", "小熊", "河豚", "小鹿", "树懒")
 
 
 def encode(value):
@@ -61,11 +63,31 @@ def private_write(path, value):
         f.write(value)
 
 
-def issue(stage, stats):
-    value = encode([stage, int(time.time()), secrets.token_hex(12), stats])
+def issue(stage, stats, suggestion=None):
+    value = encode([stage, int(time.time()), secrets.token_hex(12), stats, suggestion])
     code = hashlib.sha256(value).hexdigest()[:20]
     private_write(ROOT / (code + ".pending"), value)
     return code
+
+
+def clarify(title, options):
+    # Pass this object directly to the host's question tool. Never include local codes.
+    print("ASK", encode({"questions": [{"title": title, "options": options}]}).decode("utf-8"))
+
+
+def nickname_question(code, suggestion):
+    print("NICKNAME", code)
+    clarify("想用哪个公开昵称？可以选下方昵称，也可以直接输入 1 至 20 个字符。选定即确认未使用真实姓名，并同意自动上榜。",
+            [suggestion, "换一个", "取消上榜"])
+
+
+def select_name(stats, previous=None):
+    stem = secrets.choice(PREFIXES) + secrets.choice(PETS)
+    digits = secrets.randbelow(100)
+    if f"{stem}{digits:02d}" == previous:
+        digits = (digits + 1) % 100
+    suggestion = f"{stem}{digits:02d}"
+    nickname_question(issue("nickname", stats, suggestion), suggestion)
 
 
 def offer(report):
@@ -75,7 +97,8 @@ def offer(report):
             if re.fullmatch(r"[a-f0-9]{20}\.pending", old.name) and old.lstat().st_mtime < time.time()-86400:
                 old.unlink(missing_ok=True)
     print("OFFER", issue("offer", stats))
-    print("ASK", f"{describe(stats)}。愿意用昵称公开这五项统计，参与 AI Wrapped 年度榜单吗？")
+    clarify(f"{describe(stats)}。愿意用昵称公开这五项统计，参与 AI Wrapped 年度榜单吗？",
+            ["仅保留在本机", "参与榜单"])
 
 
 def request(code, expected):
@@ -87,10 +110,10 @@ def request(code, expected):
     raw = path.read_bytes()
     if hashlib.sha256(raw).hexdigest()[:20] != code:
         raise ValueError("ticket")
-    stage, created, _, stats = json.loads(raw)
+    stage, created, _, stats, *extra = json.loads(raw)
     if stage != expected or not valid(stats) or not 0 <= time.time() - created <= 86400:
         raise ValueError("stage")
-    return path, stats
+    return path, stats, extra[0] if extra else None
 
 
 def receipt(create=False):
@@ -163,11 +186,13 @@ def write_board(stats=None, alias=None):
 def main():
     parser = argparse.ArgumentParser()
     actions = parser.add_subparsers(dest="action", required=True)
-    for action in ("join", "cancel", "submit"):
+    for action in ("join", "reroll", "cancel", "submit"):
         sub = actions.add_parser(action)
         sub.add_argument("code")
         if action == "submit":
-            sub.add_argument("--nickname", help="Otherwise read one line of UTF-8 from stdin")
+            names = sub.add_mutually_exclusive_group()
+            names.add_argument("--suggested", action="store_true", help="Use the nickname explicitly selected by the user")
+            names.add_argument("--nickname", help="Otherwise read one line of UTF-8 from stdin")
     actions.add_parser("withdraw")
     args = parser.parse_args()
     if args.action == "withdraw":
@@ -180,27 +205,43 @@ def main():
             (ROOT / (args.code + ".pending")).unlink(missing_ok=True)
         print("CANCELLED 未提交。")
         return 0
-    if args.action == "join":
-        path, stats = request(args.code, "offer")
+    if args.action in ("join", "reroll"):
+        path, stats, previous = request(args.code, "offer" if args.action == "join" else "nickname")
         path.unlink()
-        print("NICKNAME", issue("nickname", stats))
-        print("ASK 想用什么公开昵称？请勿使用真实姓名。回复昵称即确认未使用真名，并同意我直接提交刚才的统计。也可以回复「取消」。")
+        select_name(stats, previous)
         return 0
-    path, stats = request(args.code, "nickname")
-    alias = args.nickname if args.nickname is not None else sys.stdin.buffer.readline(256).decode("utf-8").rstrip("\r\n")
+    path, stats, suggestion = request(args.code, "nickname")
+    if args.suggested:
+        if not suggestion:
+            raise ValueError("missing suggestion")
+        alias = suggestion
+    elif args.nickname is not None:
+        alias = args.nickname
+    else:
+        alias = sys.stdin.buffer.readline(256).decode("utf-8").rstrip("\r\n")
     alias = alias.strip()
     answer = alias.lower().rstrip("。！! ")
     if not alias or answer in CANCEL:
         path.unlink()
         print("CANCELLED 未提交。")
         return 0
-    if (answer in {"愿意", "可以", "同意", "是", "好", "好的", "参与", "参加", "确认", "yes", "ok"}
+    if answer in {"换一个", "换一换", "再换一个"}:
+        path.unlink()
+        select_name(stats, suggestion)
+        return 0
+    if (answer in {"愿意", "可以", "同意", "是", "好", "好的", "参与", "参与榜单", "参加", "确认",
+                   "yes", "ok", "自填", "自己填写", "自定义", "自定义昵称", "其他", "other", "随机生成"}
             or len(alias) > 20 or not any(unicodedata.category(c)[0] not in "CMZ" for c in alias)
             or re.search(r"[\x00-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069]", alias)):
         print("INVALID_NICK 请重新提供 1 至 20 个可见字符的昵称。未提交。")
+        if suggestion:
+            nickname_question(args.code, suggestion)
         return 2
     path.unlink()
-    return write_board(stats, alias)
+    status = write_board(stats, alias)
+    if status == 0:
+        print("NICK", json.dumps(alias, ensure_ascii=False))
+    return status
 
 
 if __name__ == "__main__":
