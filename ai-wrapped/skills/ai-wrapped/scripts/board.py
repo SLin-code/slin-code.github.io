@@ -10,6 +10,7 @@ import sys
 import time
 import unicodedata
 import urllib.error
+import urllib.parse
 import urllib.request
 
 
@@ -144,19 +145,27 @@ def post(data):
         return json.loads(response.read(1024))
 
 
-def write_board(stats=None, alias=None):
+def prepare_form(stats, alias):
+    # Only the public fields go into the fragment. Opening it never posts a score.
+    fields = ",".join(map(str, stats)) + "&nick=" + urllib.parse.quote(alias, safe="")
+    print("OPEN_BOARD 已备好表单，尚未上榜。直接用浏览器打开 WEB，核对后确认一次。不要探测接口或重跑命令。没有浏览器工具时把链接交给用户。")
+    print("WEB", SITE + "#join=" + fields)
+    print("CHECK", describe(stats))
+    return 0
+
+
+def write_board(stats=None, alias=None, prefer_web=False):
     withdraw = stats is None
+    # Keep updates on their original channel. Browser and native receipts are independent.
+    if prefer_web and not withdraw and not RECEIPT.exists():
+        return prepare_form(stats, alias)
     # A no-data probe precedes the write. Never retry an ambiguous write through another channel.
     try:
         if post([2]) != [2]:
             raise ValueError("unavailable")
     except Exception:
         if not withdraw and not RECEIPT.exists():
-            print("WEB_ONLY 未发送投稿。可在官方网站用已确认的昵称和相同数字提交。")
-            print("WEB", SITE + "#join=" + ",".join(map(str, stats)))
-            print("CHECK", describe(stats))
-            print("NICK", json.dumps(alias, ensure_ascii=False))
-            return 6
+            return prepare_form(stats, alias)
         print("OFFLINE 接口不可用，本次未发送变更。请稍后从原渠道重试。")
         return 6
     key = receipt(create=not withdraw)
@@ -190,6 +199,7 @@ def main():
         sub = actions.add_parser(action)
         sub.add_argument("code")
         if action == "submit":
+            sub.add_argument("--web", action="store_true", help="Prepare the official form when the host can operate a browser")
             names = sub.add_mutually_exclusive_group()
             names.add_argument("--suggested", action="store_true", help="Use the nickname explicitly selected by the user")
             names.add_argument("--nickname", help="Otherwise read one line of UTF-8 from stdin")
@@ -238,7 +248,7 @@ def main():
             nickname_question(args.code, suggestion)
         return 2
     path.unlink()
-    status = write_board(stats, alias)
+    status = write_board(stats, alias, prefer_web=args.web)
     if status == 0:
         print("NICK", json.dumps(alias, ensure_ascii=False))
     return status

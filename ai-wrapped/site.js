@@ -14,9 +14,9 @@ function validReceipt(ids){
 
 "use strict";
 const boardAPI="https://ai-wrapped-board-2026.miracle-ll.chatgpt.site/v2/board";
-const zipHash="4bf0fa72ee65d3d8ed8afdf55d0ee9ad4d4425d38518917de03b0a203b189e30";
+const zipHash="141afd64e79094973ea00c080de4785dcc19a79758a1a13b84d82db252418697";
 const archive=`https://slin-code.github.io/ai-wrapped/ai-wrapped.zip?v=${zipHash.slice(0,12)}`;
-const installText=`请帮我下载并安装 AI Wrapped Skill（${archive}）。先核对 ZIP 的 SHA-256 为 ${zipHash}，不一致就停止。将解压后的 ai-wrapped 文件夹完整安装到当前 Agent 的用户技能目录，已有版本先问我。然后按 SKILL.md 生成我的 2026 年 AI 年报，默认汇总所有支持的本地来源。不要上传日志或年报。最后用澄清器先问我是否参与年度榜单。同意后再用澄清器展示随机昵称，允许换一个或自填。等我选定昵称后自动提交已确认的汇总数字。`;
+const installText=`请帮我下载并安装 AI Wrapped Skill（${archive}）。先核对 ZIP 的 SHA-256 为 ${zipHash}，不一致就停止。将解压后的 ai-wrapped 文件夹完整安装到当前 Agent 的用户技能目录，已有版本先问我。然后按 SKILL.md 生成我的 2026 年 AI 年报，默认汇总所有支持的本地来源。不要上传日志或年报。最后用澄清器先问我是否参与年度榜单。同意后再用澄清器展示随机昵称，允许换一个或自填。等我选定昵称后，优先用浏览器工具按 Skill 指引自动提交已确认的昵称和统计。无法直传且没有浏览器工具时，给我预填链接即可，不要反复诊断或重试。`;
 const formatNumber=new Intl.NumberFormat("zh-CN");
 const sampleNames=["PixelCat","taro","LemonByte","Mochi","PeachCode","indigo"];
 const sampleRows=[
@@ -245,13 +245,23 @@ function randomAlias(){
 }
 function showJoin(){
   if(!location.hash.startsWith("#join="))return;
-  const source=location.hash.slice(6);
+  const [source,field,...extra]=location.hash.slice(6).split("&");
   history.replaceState(null,"",location.pathname+"#board");
+  if(posting||join.open||removeDialog.open)return;
   $("#board").scrollIntoView({behavior:"instant"});
+  $("#board-status").textContent="";
   const stats=source.split(",").map(Number);
   if(!validStats(stats)||stats.join(",")!==source){
     $("#board-status").textContent="汇总数字无效，请从本机年报重新打开。";
     return;
+  }
+  let alias=null;
+  if(field!==undefined){
+    try{alias=decodeURIComponent(field.slice(5))}catch{alias=""}
+    if(extra.length||!field.startsWith("nick=")||!validNickname(alias)){
+      $("#board-status").textContent="昵称链接无效，请使用完整的上榜链接。";
+      return;
+    }
   }
   pending=Object.freeze(stats);
   const labels=["年份","Token 用量","会话次数","活跃天数","最长连续活跃","最长会话跨度"];
@@ -261,7 +271,11 @@ function showJoin(){
   const box=$("#summary-values");
   box.replaceChildren();
   labels.forEach((label,i)=>box.append(element("dt","",label),element("dd","",values[i])));
-  randomAlias();
+  if(alias===null)randomAlias();
+  else{
+    aliasInput.value=alias;
+    resetConsent();
+  }
   submit.textContent=myId()?"确认更新":"确认上榜";
   join.showModal();
 }
@@ -285,7 +299,13 @@ function busy(dialog,value){
 for(const dialog of [join,removeDialog]){
   dialog.addEventListener("cancel",event=>{if(posting)event.preventDefault()});
 }
-join.onclose=()=>{pending=null;aliasInput.value="";resetConsent()};
+join.onclose=()=>{
+  // The close event can arrive after the next link has reopened the dialog.
+  if(join.open)return;
+  pending=null;
+  aliasInput.value="";
+  resetConsent();
+};
 async function changed(message){
   $("#withdraw").hidden=!receipt();
   $("#board-status").textContent=message;
@@ -317,7 +337,7 @@ submit.onclick=async event=>{
   }catch{
     resetConsent();
     $("#withdraw").hidden=false;
-    $("#join .feedback").textContent="未确认上榜结果，请刷新榜单或稍后重试。";
+    $("#join .feedback").textContent="未确认上榜结果，请先关闭窗口并刷新榜单，避免重复提交。";
   }finally{busy(join,false)}
 };
 $("#withdraw").hidden=!receipt();
@@ -341,6 +361,7 @@ removeButton.onclick=async event=>{
   }finally{busy(removeDialog,false)}
 };
 showJoin();
+window.addEventListener("hashchange",showJoin);
 $("#refresh").onclick=refreshBoard;
 if("IntersectionObserver" in window){
   observer=new IntersectionObserver(changes=>{
