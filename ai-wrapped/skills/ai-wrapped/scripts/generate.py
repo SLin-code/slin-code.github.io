@@ -8,6 +8,7 @@ import math
 import os
 from pathlib import Path
 import re
+import runpy
 import sqlite3
 import sys
 import tempfile
@@ -421,6 +422,7 @@ def main():
     today = dt.date.today()
     parser = argparse.ArgumentParser(description="AI Wrapped · 本地用量年报")
     parser.add_argument("--year", type=int, default=today.year)
+    parser.add_argument("--offer", action="store_true", help="在本地准备年度榜单邀请，不联网")
     options = parser.parse_args()
     year = options.year
     if not 2020 <= year <= today.year:
@@ -453,6 +455,12 @@ def main():
         print("部分记录无法读取：" + "、".join(report["issues"]))
     if report["legacy"]:
         print("旧版 WorkBuddy 的会话汇总按最后更新时间归入。")
+    if options.offer and year == 2026:
+        try:
+            board = runpy.run_path(str(Path(__file__).with_name("board.py")))
+            board["offer"](report)
+        except (OSError, ValueError, KeyError, ImportError):
+            print("本地年报已生成，暂时无法准备榜单邀请。")
     return 0
 
 
